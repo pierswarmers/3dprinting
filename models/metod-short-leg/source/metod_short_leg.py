@@ -113,7 +113,18 @@ def write_3mf(path, named_shapes):
     objs, items = [], []
     for n, (name, shape) in enumerate(named_shapes, start=1):
         vs, tris = shape.tessellate(0.01, 0.1)
-        v = "".join(f'<vertex x="{p.x:.4f}" y="{p.y:.4f}" z="{p.z:.4f}"/>' for p in vs)
+        # Tessellation is per face, so shared edges get duplicate vertices: weld them,
+        # otherwise slicers report every face edge as open.
+        index, verts, remap = {}, [], []
+        for p in vs:
+            key = (round(p.x, 4), round(p.y, 4), round(p.z, 4))
+            if key not in index:
+                index[key] = len(verts)
+                verts.append(key)
+            remap.append(index[key])
+        tris = [(remap[a], remap[b], remap[c]) for a, b, c in tris]
+        tris = [t for t in tris if len(set(t)) == 3]
+        v = "".join(f'<vertex x="{x:.4f}" y="{y:.4f}" z="{z:.4f}"/>' for x, y, z in verts)
         t = "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in tris)
         objs.append(f'<object id="{n}" name="{name}" type="model"><mesh><vertices>{v}</vertices>'
                     f'<triangles>{t}</triangles></mesh></object>')
