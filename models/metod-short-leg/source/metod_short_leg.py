@@ -113,7 +113,11 @@ def write_3mf(path, named_shapes):
     """Minimal 3MF with one object per part (opens in Bambu Studio as separate objects)."""
     import zipfile
     objs, items = [], []
-    for n, (name, shape) in enumerate(named_shapes, start=1):
+    for n, (name, shape, (px, py)) in enumerate(named_shapes, start=1):
+        # Centre each mesh on its own origin and place it with the build transform,
+        # so slicers keep the parts apart instead of re-centring them on top of each other.
+        bb = shape.BoundingBox()
+        shape = shape.translate(cq.Vector(-(bb.xmin + bb.xmax) / 2, -(bb.ymin + bb.ymax) / 2, -bb.zmin))
         vs, tris = shape.tessellate(0.01, 0.1)
         # Tessellation is per face, so shared edges get duplicate vertices: weld them,
         # otherwise slicers report every face edge as open.
@@ -130,7 +134,7 @@ def write_3mf(path, named_shapes):
         t = "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in tris)
         objs.append(f'<object id="{n}" name="{name}" type="model"><mesh><vertices>{v}</vertices>'
                     f'<triangles>{t}</triangles></mesh></object>')
-        items.append(f'<item objectid="{n}" transform="1 0 0 0 1 0 0 0 1 128 128 0"/>')
+        items.append(f'<item objectid="{n}" transform="1 0 0 0 1 0 0 0 1 {px} {py} 0"/>')
     model = ('<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="en-US" '
              'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
              f'<resources>{"".join(objs)}</resources><build>{"".join(items)}</build></model>')
@@ -157,8 +161,7 @@ def main(out_dir):
         cq.exporters.export(shape, str(out / f"metod-short-leg-{name}.stl"), tolerance=0.01, angularTolerance=0.1)
     # One 3MF plate with both parts side by side
     write_3mf(out / "metod-short-leg-plate.3mf",
-              [("Foot", foot.val().translate(cq.Vector(-35, 0, 0))),
-               ("Insert", ins_print.val().translate(cq.Vector(32, 0, 0)))])
+              [("Foot", foot.val(), (88, 128)), ("Insert", ins_print.val(), (168, 128))])  # 80 mm apart on the A1 plate
     # Assembled check at min, mid and max height
     for h in (PARAMS["minHeight"], (PARAMS["minHeight"] + PARAMS["maxHeight"]) / 2, PARAMS["maxHeight"]):
         f, i, _ = build(PARAMS, h)
