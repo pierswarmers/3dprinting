@@ -53,6 +53,8 @@ export const metodShortLeg = defineFeature(function(context is Context, id is Id
         annotation { "Name" : "Radial clearance" }
         isLength(definition.clearance, LEN);
 
+        annotation { "Name" : "Through-bore diameter in post (0 = solid)" }
+        isLength(definition.postBore, { (millimeter) : [0, 12, 500] } as LengthBoundSpec);
         annotation { "Name" : "Base diameter" }
         isLength(definition.baseDiameter, LEN);
         annotation { "Name" : "Base thickness" }
@@ -71,7 +73,7 @@ export const metodShortLeg = defineFeature(function(context is Context, id is Id
             boreOffset : 9.5 * millimeter, sleeveDiameter : 31 * millimeter,
             pitch : 3 * millimeter, threadMajor : 24 * millimeter, threadDepth : 1.1 * millimeter,
             crest : 0.4 * millimeter, clearance : 0.25 * millimeter,
-            baseDiameter : 50 * millimeter, baseThickness : 8 * millimeter, grooveFloor : 2 * millimeter, topGap : 1 * millimeter
+            postBore : 12 * millimeter, baseDiameter : 50 * millimeter, baseThickness : 8 * millimeter, grooveFloor : 2 * millimeter, topGap : 1 * millimeter
         });
 
 // Builds both parts. d holds the parameters listed in the feature above.
@@ -120,6 +122,14 @@ export function buildLeg(context is Context, id is Id, d is map)
     threadRod(context, id + "post", rCore, d.threadDepth, d.crest, P, 0 * mm, postTop, 0 * mm, 1 * mm);
     const foot = qUnion([qCreatedBy(fid, EntityType.BODY), qCreatedBy(id + "post", EntityType.BODY)]);
     opBoolean(context, id + "footUnion", { "tools" : foot, "operationType" : BooleanOperationType.UNION });
+    // Open through-bore from the floor to the post top
+    if (d.postBore > 0 * mm)
+    {
+        if (d.postBore > 2 * rCore - 6 * mm)
+            throw regenError("Post bore leaves less than 3 mm of wall");
+        fCylinder(context, id + "bore", { "bottomCenter" : vector(0, 0, -1) * mm, "topCenter" : vector(0, 0, 1) * (postTop + 1 * mm), "radius" : d.postBore / 2 });
+        opBoolean(context, id + "boreCut", { "tools" : qCreatedBy(id + "bore", EntityType.BODY), "targets" : foot, "operationType" : BooleanOperationType.SUBTRACTION });
+    }
     setProperty(context, { "entities" : foot, "propertyType" : PropertyType.NAME, "value" : "Foot" });
 
     // ---------------- INSERT ----------------
