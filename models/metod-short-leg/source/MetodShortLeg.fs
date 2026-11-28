@@ -30,6 +30,10 @@ export const metodShortLeg = defineFeature(function(context is Context, id is Id
         isLength(definition.ovalLength, LEN);
         annotation { "Name" : "Oval plug width" }
         isLength(definition.ovalWidth, LEN);
+        annotation { "Name" : "Cup rim wall thickness" }
+        isLength(definition.rimWall, LEN);
+        annotation { "Name" : "Cup depth (rim top to floor)" }
+        isLength(definition.cupDepth, LEN);
         annotation { "Name" : "Flange lip width" }
         isLength(definition.flangeLip, LEN);
         annotation { "Name" : "Bore offset from oval centre" }
@@ -62,7 +66,7 @@ export const metodShortLeg = defineFeature(function(context is Context, id is Id
     }, {
             minHeight : 40 * millimeter, maxHeight : 60 * millimeter, previewHeight : 50 * millimeter,
             plateThickness : 12 * millimeter, flangeThickness : 3 * millimeter, plugHeight : 7 * millimeter,
-            ovalLength : 50 * millimeter, ovalWidth : 31 * millimeter, flangeLip : 2.5 * millimeter,
+            ovalLength : 50 * millimeter, ovalWidth : 31 * millimeter, rimWall : 1.6 * millimeter, cupDepth : 4 * millimeter, flangeLip : 2.5 * millimeter,
             boreOffset : 9.5 * millimeter, sleeveDiameter : 31 * millimeter,
             pitch : 3 * millimeter, threadMajor : 24 * millimeter, threadDepth : 1.1 * millimeter,
             crest : 0.4 * millimeter, clearance : 0.25 * millimeter,
@@ -79,7 +83,7 @@ export function buildLeg(context is Context, id is Id, d is map)
     // Derived heights (z = 0 is the floor)
     const stack = d.plateThickness + d.flangeThickness;                       // cabinet underside to flange underside
     const sleeveLen = d.minHeight - stack - d.grooveFloor - 0.5 * mm;          // insert bottoms out in the groove at min height
-    const postTop = d.minHeight - d.plateThickness + d.plugHeight - d.topGap;  // post stays below the plug top at min height
+    const postTop = d.minHeight - d.plateThickness + d.plugHeight - d.cupDepth - d.topGap; // post stays below the cup floor at min height
     const engagementAtMax = postTop - (d.maxHeight - stack - sleeveLen);
     reportFeatureInfo(context, id, "Sleeve " ~ roundToPrecision(sleeveLen / mm, 2) ~ " mm, post top " ~
         roundToPrecision(postTop / mm, 2) ~ " mm, thread engagement at max height " ~
@@ -122,7 +126,8 @@ export function buildLeg(context is Context, id is Id, d is map)
     const H = d.previewHeight;
     const zf = H - stack;                        // flange underside
     const zb = zf - sleeveLen;                   // sleeve bottom
-    const zTop = H - d.plateThickness + d.plugHeight; // plug top
+    const zTop = H - d.plateThickness + d.plugHeight; // cup rim top
+    const zFloor = zTop - d.cupDepth;                 // cup floor
     const rs = d.sleeveDiameter / 2;
     fCone(context, iid + "s1", { "bottomCenter" : vector(0, 0, 1) * zb, "topCenter" : vector(0, 0, 1) * (zb + 0.6 * mm), "bottomRadius" : rs - 0.6 * mm, "topRadius" : rs });
     fCylinder(context, iid + "s2", { "bottomCenter" : vector(0, 0, 1) * (zb + 0.6 * mm), "topCenter" : vector(0, 0, 1) * (zf + 0.01 * mm), "radius" : rs });
@@ -130,14 +135,19 @@ export function buildLeg(context is Context, id is Id, d is map)
     stadium(context, iid + "plug", d.boreOffset, d.ovalLength, d.ovalWidth, zf + d.flangeThickness - 0.01 * mm, d.plugHeight + 0.01 * mm);
     opBoolean(context, id + "insertUnion", { "tools" : qCreatedBy(iid, EntityType.BODY), "operationType" : BooleanOperationType.UNION });
 
+    // Open oval cup: thin rim wall around a recessed floor, as on the IKEA insert
+    stadium(context, id + "cup", d.boreOffset, d.ovalLength - 2 * d.rimWall, d.ovalWidth - 2 * d.rimWall, zFloor, d.cupDepth + 1 * mm);
+    opBoolean(context, id + "cupCut", { "tools" : qCreatedBy(id + "cup", EntityType.BODY), "targets" : qCreatedBy(iid, EntityType.BODY),
+                "operationType" : BooleanOperationType.SUBTRACTION });
+
     // Internal thread: subtract a clearance-offset copy of the post thread, plus entry countersinks
     const tid = id + "tap";
     // Start the tap on a whole pitch so the preview shows the threads meshed at any height
     const zTap = floor((zb - 2 * P) / P) * P;
-    threadRod(context, tid + "rod", rCore, d.threadDepth, d.crest, P, zTap, zTop + 2 * P, d.clearance, 0 * mm);
+    threadRod(context, tid + "rod", rCore, d.threadDepth, d.crest, P, zTap, zFloor + 2 * P, d.clearance, 0 * mm);
     const rMajI = d.threadMajor / 2 + d.clearance;
     fCone(context, tid + "csBot", { "bottomCenter" : vector(0, 0, 1) * (zb - 0.01 * mm), "topCenter" : vector(0, 0, 1) * (zb + 1 * mm), "bottomRadius" : rMajI + 1 * mm, "topRadius" : rMajI - 0.01 * mm });
-    fCone(context, tid + "csTop", { "bottomCenter" : vector(0, 0, 1) * (zTop - 1 * mm), "topCenter" : vector(0, 0, 1) * (zTop + 0.01 * mm), "bottomRadius" : rMajI - 0.01 * mm, "topRadius" : rMajI + 1 * mm });
+    fCone(context, tid + "csTop", { "bottomCenter" : vector(0, 0, 1) * (zFloor - 1 * mm), "topCenter" : vector(0, 0, 1) * (zFloor + 0.01 * mm), "bottomRadius" : rMajI - 0.01 * mm, "topRadius" : rMajI + 1 * mm });
     opBoolean(context, id + "insertCut", { "tools" : qCreatedBy(tid, EntityType.BODY), "targets" : qCreatedBy(iid, EntityType.BODY),
                 "operationType" : BooleanOperationType.SUBTRACTION });
     setProperty(context, { "entities" : qCreatedBy(iid, EntityType.BODY), "propertyType" : PropertyType.NAME, "value" : "Insert" });

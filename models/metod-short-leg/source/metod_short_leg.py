@@ -12,7 +12,7 @@ import cadquery as cq
 PARAMS = dict(
     minHeight=40.0, maxHeight=60.0,
     plateThickness=12.0, flangeThickness=3.0, plugHeight=7.0,
-    ovalLength=50.0, ovalWidth=31.0, flangeLip=2.5, boreOffset=9.5, sleeveDiameter=31.0,
+    ovalLength=50.0, ovalWidth=31.0, rimWall=1.6, cupDepth=4.0, flangeLip=2.5, boreOffset=9.5, sleeveDiameter=31.0,
     pitch=3.0, threadMajor=24.0, threadDepth=1.1, crest=0.4, clearance=0.25,
     baseDiameter=50.0, baseThickness=8.0, grooveFloor=2.0, topGap=1.0,
 )
@@ -58,7 +58,7 @@ def build(p, preview_height=None):
     r_core = p["threadMajor"] / 2 - p["threadDepth"]
     stack = p["plateThickness"] + p["flangeThickness"]
     sleeve_len = p["minHeight"] - stack - p["grooveFloor"] - 0.5
-    post_top = p["minHeight"] - p["plateThickness"] + p["plugHeight"] - p["topGap"]
+    post_top = p["minHeight"] - p["plateThickness"] + p["plugHeight"] - p["cupDepth"] - p["topGap"]
     engagement = post_top - (p["maxHeight"] - stack - sleeve_len)
     print(f"sleeve {sleeve_len:.2f} mm, post top {post_top:.2f} mm, engagement at max {engagement:.2f} mm")
 
@@ -80,16 +80,19 @@ def build(p, preview_height=None):
     zf = H - stack
     zb = zf - sleeve_len
     z_top = H - p["plateThickness"] + p["plugHeight"]
+    z_floor = z_top - p["cupDepth"]
     rs = p["sleeveDiameter"] / 2
     ins = (cq.Workplane().add(cq.Solid.makeCone(rs - 0.6, rs, 0.6, cq.Vector(0, 0, zb)))
            .union(cq.Workplane().add(cq.Solid.makeCylinder(rs, zf + 0.01 - zb - 0.6, cq.Vector(0, 0, zb + 0.6))))
            .union(stadium(p["boreOffset"], p["ovalLength"] + 2 * p["flangeLip"], p["ovalWidth"] + 2 * p["flangeLip"], zf, p["flangeThickness"]))
            .union(stadium(p["boreOffset"], p["ovalLength"], p["ovalWidth"], zf + p["flangeThickness"] - 0.01, p["plugHeight"] + 0.01)))
+    # Open oval cup: thin rim wall around a recessed floor, as on the IKEA insert
+    ins = ins.cut(stadium(p["boreOffset"], p["ovalLength"] - 2 * p["rimWall"], p["ovalWidth"] - 2 * p["rimWall"], z_floor, p["cupDepth"] + 1))
     z_tap = math.floor((zb - 2 * P) / P) * P
-    tap = thread_rod(r_core, p["threadDepth"], p["crest"], P, z_tap, z_top + 2 * P, p["clearance"], 0)
+    tap = thread_rod(r_core, p["threadDepth"], p["crest"], P, z_tap, z_floor + 2 * P, p["clearance"], 0)
     r_maj_i = p["threadMajor"] / 2 + p["clearance"]
     tap = tap.union(cq.Workplane().add(cq.Solid.makeCone(r_maj_i + 1, r_maj_i - 0.01, 1.01, cq.Vector(0, 0, zb - 0.01))))
-    tap = tap.union(cq.Workplane().add(cq.Solid.makeCone(r_maj_i - 0.01, r_maj_i + 1, 1.01, cq.Vector(0, 0, z_top - 1))))
+    tap = tap.union(cq.Workplane().add(cq.Solid.makeCone(r_maj_i - 0.01, r_maj_i + 1, 1.01, cq.Vector(0, 0, z_floor - 1))))
     ins = ins.cut(tap)
     return foot, ins, z_top
 

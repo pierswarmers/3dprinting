@@ -2,9 +2,9 @@
 
 Replacement threaded parts for the IKEA METOD cabinet leg. They clip into the **existing IKEA mounting plate** and make the leg adjustable from **40 mm to 60 mm** total height (floor to cabinet underside), instead of the stock 70 mm minimum.
 
-- **Onshape:** [MetodShortLeg Part Studio](https://cad.onshape.com/documents/54f6ca03dc2d0d3bd4234634/w/388dbfb4d77345099a2c6c09/e/cd96236ca71b6406c325344e) (custom FeatureScript feature `MetodShortLeg`, every dimension is a feature parameter)
+- **Onshape:** [MetodShortLeg Part Studio](https://cad.onshape.com/documents/54f6ca03dc2d0d3bd4234634/w/e69a30afa2d8fc8458aee1da/e/cd96236ca71b6406c325344e) (custom FeatureScript feature `MetodShortLeg`, every dimension is a feature parameter)
 - **Printer:** Bambu Lab A1 (max 256 × 256 × 256 mm)
-- **Overall size:** foot Ø50 × 34 mm, insert 55 × 36 × 32.5 mm
+- **Overall size:** foot Ø50 × 30 mm, insert 55 × 36 × 32.5 mm
 
 ![Section at 40 and 60 mm](images/section-40-60.png)
 
@@ -22,13 +22,13 @@ The STL/3MF files are already in print orientation.
 
 The original has an externally threaded insert screwing *down into* a foot tube, so the tube can never be shorter than the thread, and the leg bottoms out at 70 mm.
 
-This version flips that around. The foot is a solid threaded **post** and the insert has the **internal** thread, running all the way up through the oval plug that sits inside the plate. At 40 mm the post rises right up into the plate, and the insert's sleeve drops into a groove in the foot's base. That recovers the height while still keeping thread engagement:
+This version flips that around. The foot is a solid threaded **post** and the insert has the **internal** thread, running all the way up to the floor of the oval cup that sits inside the plate. At 40 mm the post rises up into the plate, stopping just under the cup floor, and the insert's sleeve drops into a groove in the foot's base. That recovers the height while still keeping thread engagement:
 
 | Total height | Thread engagement |
 |---|---|
-| 40 mm (min, insert bottoms out in the groove) | 31.5 mm |
-| 50 mm | 21.5 mm (about 7 turns) |
-| 60 mm (max) | 11.5 mm (about 4 turns) |
+| 40 mm (min, insert bottoms out in the groove) | 27.5 mm |
+| 50 mm | 17.5 mm (about 6 turns) |
+| 60 mm (max) | 7.5 mm (2.5 turns) |
 
 One full turn of the foot = 3 mm of height. Don't go above 60 mm; the feature warns if you change parameters and engagement drops under 2 turns.
 
@@ -44,15 +44,15 @@ One full turn of the foot = 3 mm of height. Don't go above 60 mm; the feature wa
 | Infill | 60% gyroid |
 | Supports | None |
 | Plate | Textured PEI |
-| Orientation | Foot: base down. Insert: flat oval top down, sleeve pointing up |
+| Orientation | Foot: base down. Insert: cup rim down on the bed, sleeve pointing up |
 
-Both parts print with the screw axis vertical, so the cabinet's weight squeezes the layers together and never pulls them apart. The 45° thread flanks print without supports. The insert's flange is a 2.5 mm overhang ring, which the A1 bridges fine.
+Both parts print with the screw axis vertical, so the cabinet's weight squeezes the layers together and never pulls them apart. The 45° thread flanks print without supports. The insert's flange is a 2.5 mm overhang ring, and the cup floor bridges about 28 mm over the cup. The A1 handles both without supports. If the bridge sags, enable supports for that part only.
 
-Strength check (PETG, rough numbers): the post core is Ø21.8 mm solid (about 370 mm² of cross-section), and the thread shear area at the 60 mm setting is roughly 400 mm². Either one holds several kN, against a typical loaded base cabinet at well under 1 kN per leg.
+Strength check (PETG, rough numbers): the post core is Ø21.8 mm solid (about 370 mm² of cross-section), and the thread shear area at the 60 mm setting is roughly 270 mm². Either one holds several kN, against a typical loaded base cabinet at well under 1 kN per leg.
 
 ## Assembly
 
-1. Push the insert's oval plug up into the plate's oval socket, the same way the original insert sits. The bore is off-centre in the oval, same as the original, so the leg ends up in the stock position.
+1. Push the insert's oval cup up into the plate's oval socket, the same way the original insert sits. The bore is off-centre in the oval, same as the original, so the leg ends up in the stock position.
 2. Screw the foot up into the insert until it bottoms out (40 mm), then unscrew to level the cabinet.
 
 ## Assumptions to check before printing a full set
@@ -65,10 +65,11 @@ Measured from photos with a tape measure, so treat these as best estimates. They
 | Flange lip / thickness | 2.5 / 3 mm | Side photo: thin strip under the plate |
 | Bore offset from oval centre | 9.5 mm | Top view of the original insert |
 | Plate thickness above flange | 12 mm | Side photo, scaled to the stated 70 mm minimum height |
-| Oval plug height into the plate | 7 mm | Visible height of the original's oval cup above its flange |
+| Oval cup height into the plate | 7 mm | Visible height of the original's oval cup above its flange |
+| Cup rim wall / cup depth | 1.6 mm / 4 mm | Thin rim and recessed floor of the original's oval cup |
 | Thread | 24 mm major, 3 mm pitch, 45° flanks, 0.25 mm radial clearance | New thread, not compatible with the IKEA parts |
 
-**Print the insert first** and test-fit it in the plate. If the oval is loose or tight, change `ovalLength` / `ovalWidth`. If the plug doesn't seat fully, reduce `plugHeight`; the post top follows it automatically. If the threads bind, raise `clearance` to 0.3–0.35 mm.
+**Print the insert first** and test-fit it in the plate. If the oval is loose or tight, change `ovalLength` / `ovalWidth`. If the cup doesn't seat fully, reduce `plugHeight`. If the cup still doesn't mate with the plate, change `rimWall` or `cupDepth`. The post top follows both automatically. If the threads bind, raise `clearance` to 0.3–0.35 mm.
 
 ## Source
 
@@ -78,5 +79,5 @@ Measured from photos with a tape measure, so treat these as best estimates. They
 ## Notes
 
 - The threads are a new design and won't fit the original IKEA foot or insert. Print both parts.
-- Volumes match between Onshape and the CadQuery export (foot 23.4 cm³, insert 17.3 cm³).
+- The top of the insert is an open oval cup with a thin rim, like the IKEA part, so it mates with the plate's socket. The threaded bore opens into the cup floor.
 - Photos of the original part are in `images/`.
