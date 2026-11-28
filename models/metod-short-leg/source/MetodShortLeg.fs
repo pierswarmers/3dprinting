@@ -5,7 +5,8 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 // cabinet leg mounting plate. The foot carries an external-threaded post that screws
 // up into the insert, so the post can rise into the insert's oval plug inside the
 // plate. That is what lets the leg go down to ~40 mm while keeping thread engagement.
-// z = 0 is the floor; the cabinet underside (plate top) is at the preview height.
+// z = 0 is the floor. Heights are measured from the floor to the TOP OF THE FLANGE
+// (the underside of the IKEA plate), so the cabinet sits one plate thickness higher.
 
 const LEN = { (millimeter) : [0.1, 10, 500] } as LengthBoundSpec;
 
@@ -13,15 +14,13 @@ annotation { "Feature Type Name" : "MetodShortLeg" }
 export const metodShortLeg = defineFeature(function(context is Context, id is Id, definition is map)
     precondition
     {
-        annotation { "Name" : "Min total height (floor to cabinet)" }
+        annotation { "Name" : "Min height (floor to flange top)" }
         isLength(definition.minHeight, LEN);
-        annotation { "Name" : "Max total height (for engagement check)" }
+        annotation { "Name" : "Max height (floor to flange top)" }
         isLength(definition.maxHeight, LEN);
         annotation { "Name" : "Preview height" }
         isLength(definition.previewHeight, LEN);
 
-        annotation { "Name" : "Plate thickness (above flange)" }
-        isLength(definition.plateThickness, LEN);
         annotation { "Name" : "Flange thickness" }
         isLength(definition.flangeThickness, LEN);
         annotation { "Name" : "Oval plug height (into plate)" }
@@ -66,8 +65,8 @@ export const metodShortLeg = defineFeature(function(context is Context, id is Id
     {
         buildLeg(context, id, definition);
     }, {
-            minHeight : 40 * millimeter, maxHeight : 57 * millimeter, previewHeight : 50 * millimeter,
-            plateThickness : 12 * millimeter, flangeThickness : 3 * millimeter, plugHeight : 7 * millimeter,
+            minHeight : 40 * millimeter, maxHeight : 60 * millimeter, previewHeight : 50 * millimeter,
+            flangeThickness : 3 * millimeter, plugHeight : 7 * millimeter,
             ovalLength : 50 * millimeter, ovalWidth : 31 * millimeter, rimWall : 1.6 * millimeter, cupDepth : 7 * millimeter, postRise : 0 * millimeter, flangeLip : 2.5 * millimeter,
             boreOffset : 9.5 * millimeter, sleeveDiameter : 31 * millimeter,
             pitch : 3 * millimeter, threadMajor : 24 * millimeter, threadDepth : 1.1 * millimeter,
@@ -83,9 +82,9 @@ export function buildLeg(context is Context, id is Id, d is map)
     const rCore = d.threadMajor / 2 - d.threadDepth;
 
     // Derived heights (z = 0 is the floor)
-    const stack = d.plateThickness + d.flangeThickness;                       // cabinet underside to flange underside
+    const stack = d.flangeThickness;                                          // flange top to flange underside
     const sleeveLen = d.minHeight - stack - d.grooveFloor - 0.5 * mm;          // insert bottoms out in the groove at min height
-    const postTop = d.minHeight - d.plateThickness + d.plugHeight - d.cupDepth + d.postRise - d.topGap; // post top at min height (below the cup floor unless postRise > 0)
+    const postTop = d.minHeight + d.plugHeight - d.cupDepth + d.postRise - d.topGap; // post top at min height (below the cup floor unless postRise > 0)
     const engagementAtMax = postTop - (d.maxHeight - stack - sleeveLen);
     reportFeatureInfo(context, id, "Sleeve " ~ roundToPrecision(sleeveLen / mm, 2) ~ " mm, post top " ~
         roundToPrecision(postTop / mm, 2) ~ " mm, thread engagement at max height " ~
@@ -128,7 +127,7 @@ export function buildLeg(context is Context, id is Id, d is map)
     const H = d.previewHeight;
     const zf = H - stack;                        // flange underside
     const zb = zf - sleeveLen;                   // sleeve bottom
-    const zTop = H - d.plateThickness + d.plugHeight; // cup rim top
+    const zTop = H + d.plugHeight;               // cup rim top
     const zFloor = zTop - d.cupDepth;                 // cup floor
     const rs = d.sleeveDiameter / 2;
     fCone(context, iid + "s1", { "bottomCenter" : vector(0, 0, 1) * zb, "topCenter" : vector(0, 0, 1) * (zb + 0.6 * mm), "bottomRadius" : rs - 0.6 * mm, "topRadius" : rs });
