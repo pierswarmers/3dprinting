@@ -10,9 +10,9 @@ from pathlib import Path
 import cadquery as cq
 
 PARAMS = dict(
-    minHeight=40.0, maxHeight=60.0,
+    minHeight=40.0, maxHeight=57.0,
     plateThickness=12.0, flangeThickness=3.0, plugHeight=7.0,
-    ovalLength=50.0, ovalWidth=31.0, rimWall=1.6, cupDepth=4.0, flangeLip=2.5, boreOffset=9.5, sleeveDiameter=31.0,
+    ovalLength=50.0, ovalWidth=31.0, rimWall=1.6, cupDepth=7.0, postRise=0.0, flangeLip=2.5, boreOffset=9.5, sleeveDiameter=31.0,
     pitch=3.0, threadMajor=24.0, threadDepth=1.1, crest=0.4, clearance=0.25,
     baseDiameter=50.0, baseThickness=8.0, grooveFloor=2.0, topGap=1.0,
 )
@@ -58,7 +58,7 @@ def build(p, preview_height=None):
     r_core = p["threadMajor"] / 2 - p["threadDepth"]
     stack = p["plateThickness"] + p["flangeThickness"]
     sleeve_len = p["minHeight"] - stack - p["grooveFloor"] - 0.5
-    post_top = p["minHeight"] - p["plateThickness"] + p["plugHeight"] - p["cupDepth"] - p["topGap"]
+    post_top = p["minHeight"] - p["plateThickness"] + p["plugHeight"] - p["cupDepth"] + p["postRise"] - p["topGap"]
     engagement = post_top - (p["maxHeight"] - stack - sleeve_len)
     print(f"sleeve {sleeve_len:.2f} mm, post top {post_top:.2f} mm, engagement at max {engagement:.2f} mm")
 

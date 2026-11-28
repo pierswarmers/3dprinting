@@ -34,6 +34,8 @@ export const metodShortLeg = defineFeature(function(context is Context, id is Id
         isLength(definition.rimWall, LEN);
         annotation { "Name" : "Cup depth (rim top to floor)" }
         isLength(definition.cupDepth, LEN);
+        annotation { "Name" : "Post rise into cup at min height" }
+        isLength(definition.postRise, { (millimeter) : [0, 0, 500] } as LengthBoundSpec);
         annotation { "Name" : "Flange lip width" }
         isLength(definition.flangeLip, LEN);
         annotation { "Name" : "Bore offset from oval centre" }
@@ -64,9 +66,9 @@ export const metodShortLeg = defineFeature(function(context is Context, id is Id
     {
         buildLeg(context, id, definition);
     }, {
-            minHeight : 40 * millimeter, maxHeight : 60 * millimeter, previewHeight : 50 * millimeter,
+            minHeight : 40 * millimeter, maxHeight : 57 * millimeter, previewHeight : 50 * millimeter,
             plateThickness : 12 * millimeter, flangeThickness : 3 * millimeter, plugHeight : 7 * millimeter,
-            ovalLength : 50 * millimeter, ovalWidth : 31 * millimeter, rimWall : 1.6 * millimeter, cupDepth : 4 * millimeter, flangeLip : 2.5 * millimeter,
+            ovalLength : 50 * millimeter, ovalWidth : 31 * millimeter, rimWall : 1.6 * millimeter, cupDepth : 7 * millimeter, postRise : 0 * millimeter, flangeLip : 2.5 * millimeter,
             boreOffset : 9.5 * millimeter, sleeveDiameter : 31 * millimeter,
             pitch : 3 * millimeter, threadMajor : 24 * millimeter, threadDepth : 1.1 * millimeter,
             crest : 0.4 * millimeter, clearance : 0.25 * millimeter,
@@ -83,7 +85,7 @@ export function buildLeg(context is Context, id is Id, d is map)
     // Derived heights (z = 0 is the floor)
     const stack = d.plateThickness + d.flangeThickness;                       // cabinet underside to flange underside
     const sleeveLen = d.minHeight - stack - d.grooveFloor - 0.5 * mm;          // insert bottoms out in the groove at min height
-    const postTop = d.minHeight - d.plateThickness + d.plugHeight - d.cupDepth - d.topGap; // post stays below the cup floor at min height
+    const postTop = d.minHeight - d.plateThickness + d.plugHeight - d.cupDepth + d.postRise - d.topGap; // post top at min height (below the cup floor unless postRise > 0)
     const engagementAtMax = postTop - (d.maxHeight - stack - sleeveLen);
     reportFeatureInfo(context, id, "Sleeve " ~ roundToPrecision(sleeveLen / mm, 2) ~ " mm, post top " ~
         roundToPrecision(postTop / mm, 2) ~ " mm, thread engagement at max height " ~
