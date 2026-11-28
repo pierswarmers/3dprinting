@@ -53,7 +53,7 @@ export const metodShortLeg = defineFeature(function(context is Context, id is Id
         annotation { "Name" : "Radial clearance" }
         isLength(definition.clearance, LEN);
 
-        annotation { "Name" : "Through-bore diameter in post (0 = solid)" }
+        annotation { "Name" : "Bore diameter in post above the base (0 = solid)" }
         isLength(definition.postBore, { (millimeter) : [0, 12, 500] } as LengthBoundSpec);
         annotation { "Name" : "Base diameter" }
         isLength(definition.baseDiameter, LEN);
@@ -70,8 +70,8 @@ export const metodShortLeg = defineFeature(function(context is Context, id is Id
             minHeight : 40 * millimeter, maxHeight : 60 * millimeter, previewHeight : 50 * millimeter,
             flangeThickness : 3 * millimeter, plugHeight : 7 * millimeter,
             ovalLength : 50 * millimeter, ovalWidth : 31 * millimeter, rimWall : 1.6 * millimeter, cupDepth : 7 * millimeter, postRise : 0 * millimeter, flangeLip : 2.5 * millimeter,
-            boreOffset : 9.5 * millimeter, sleeveDiameter : 31 * millimeter,
-            pitch : 3 * millimeter, threadMajor : 24 * millimeter, threadDepth : 1.1 * millimeter,
+            boreOffset : 9.5 * millimeter, sleeveDiameter : 33 * millimeter,
+            pitch : 3 * millimeter, threadMajor : 26 * millimeter, threadDepth : 1.1 * millimeter,
             crest : 0.4 * millimeter, clearance : 0.25 * millimeter,
             postBore : 12 * millimeter, baseDiameter : 50 * millimeter, baseThickness : 8 * millimeter, grooveFloor : 2 * millimeter, topGap : 1 * millimeter
         });
@@ -122,12 +122,12 @@ export function buildLeg(context is Context, id is Id, d is map)
     threadRod(context, id + "post", rCore, d.threadDepth, d.crest, P, 0 * mm, postTop, 0 * mm, 1 * mm);
     const foot = qUnion([qCreatedBy(fid, EntityType.BODY), qCreatedBy(id + "post", EntityType.BODY)]);
     opBoolean(context, id + "footUnion", { "tools" : foot, "operationType" : BooleanOperationType.UNION });
-    // Open through-bore from the floor to the post top
+    // Bore down the post from its top, stopping at the top of the base so the footing stays solid
     if (d.postBore > 0 * mm)
     {
         if (d.postBore > 2 * rCore - 6 * mm)
             throw regenError("Post bore leaves less than 3 mm of wall");
-        fCylinder(context, id + "bore", { "bottomCenter" : vector(0, 0, -1) * mm, "topCenter" : vector(0, 0, 1) * (postTop + 1 * mm), "radius" : d.postBore / 2 });
+        fCylinder(context, id + "bore", { "bottomCenter" : vector(0, 0, 1) * T, "topCenter" : vector(0, 0, 1) * (postTop + 1 * mm), "radius" : d.postBore / 2 });
         opBoolean(context, id + "boreCut", { "tools" : qCreatedBy(id + "bore", EntityType.BODY), "targets" : foot, "operationType" : BooleanOperationType.SUBTRACTION });
     }
     setProperty(context, { "entities" : foot, "propertyType" : PropertyType.NAME, "value" : "Foot" });

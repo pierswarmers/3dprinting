@@ -12,8 +12,8 @@ import cadquery as cq
 PARAMS = dict(
     minHeight=40.0, maxHeight=60.0,  # floor to top of flange (underside of the IKEA plate)
     flangeThickness=3.0, plugHeight=7.0,
-    ovalLength=50.0, ovalWidth=31.0, rimWall=1.6, cupDepth=7.0, postRise=0.0, flangeLip=2.5, boreOffset=9.5, sleeveDiameter=31.0,
-    pitch=3.0, threadMajor=24.0, threadDepth=1.1, crest=0.4, clearance=0.25,
+    ovalLength=50.0, ovalWidth=31.0, rimWall=1.6, cupDepth=7.0, postRise=0.0, flangeLip=2.5, boreOffset=9.5, sleeveDiameter=33.0,
+    pitch=3.0, threadMajor=26.0, threadDepth=1.1, crest=0.4, clearance=0.25,
     postBore=12.0, baseDiameter=50.0, baseThickness=8.0, grooveFloor=2.0, topGap=1.0,
 )
 
@@ -74,8 +74,8 @@ def build(p, preview_height=None):
         base = base.cut(cq.Workplane().add(cq.Solid.makeCylinder(
             1.4, T + 2, cq.Vector((R + 0.4) * math.cos(a), (R + 0.4) * math.sin(a), -1))))
     foot = base.union(thread_rod(r_core, p["threadDepth"], p["crest"], P, 0, post_top, 0, 1))
-    if p["postBore"] > 0:  # open through-bore from the floor to the post top
-        foot = foot.cut(cq.Workplane().add(cq.Solid.makeCylinder(p["postBore"] / 2, post_top + 2, cq.Vector(0, 0, -1))))
+    if p["postBore"] > 0:  # bore down from the post top, stopping at the base top so the footing stays solid
+        foot = foot.cut(cq.Workplane().add(cq.Solid.makeCylinder(p["postBore"] / 2, post_top + 1 - T, cq.Vector(0, 0, T))))
 
     # Insert, modelled at the given height (default: min height)
     H = preview_height if preview_height is not None else p["minHeight"]
